@@ -25,11 +25,13 @@ transaction processing are intentionally not implemented.
 
 ```sh
 cp .env.example .env
+# Set POSTGRES_PASSWORD in .env before starting the services.
 docker compose up --build
 ```
 
-The local-only PostgreSQL password in `.env.example` is for development and must
-be changed for any shared or deployed environment. `.env` is ignored by Git.
+Compose requires `POSTGRES_PASSWORD` to be set and will not use a fallback
+credential. PostgreSQL is published on loopback only. `.env` is ignored by Git;
+use a secret manager for shared or deployed environments.
 
 | Service | URL |
 | --- | --- |
@@ -38,12 +40,14 @@ be changed for any shared or deployed environment. `.env` is ignored by Git.
 | Go API readiness | http://localhost:8080/readyz |
 | ML service liveness | http://localhost:8000/healthz |
 | ML service readiness | http://localhost:8000/readyz |
-| PostgreSQL | localhost:5432 |
+| PostgreSQL | 127.0.0.1:5432 (local host only) |
 
 The health endpoints report process/service availability only. Database and ML
-connectivity checks are not part of this phase. PostgreSQL initializes the
-`fraudshield` schema on its first start; its data is kept in the `postgres_data`
-Docker volume.
+connectivity checks are not part of this phase. The Compose network allows
+service-to-service routing, but Phase 1 does not add application-level calls from
+the API to PostgreSQL or the ML service, or from the frontend to the API.
+PostgreSQL initializes the `fraudshield` schema on its first start; its data is
+kept in the `postgres_data` Docker volume.
 
 Stop the services with `docker compose down`. To also remove the local database
 volume, use `docker compose down --volumes`.
@@ -65,11 +69,14 @@ Configuration is read from `API_PORT` (default `8080`) and `APP_ENV` (default
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install -r ml-service/requirements.txt
+python -m pip install --require-hashes -r ml-service/requirements.txt
 cd ml-service
 python -m pytest
 uvicorn app.main:app --reload
 ```
+
+Direct dependency pins are in `ml-service/requirements.in`; the hash-verified
+`requirements.txt` lock is generated with `pip-compile --generate-hashes`.
 
 ### Frontend
 
