@@ -28,6 +28,27 @@ go.work.sum
 
 # env file
 .env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Frontend
+node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Local model artifacts and datasets
+*.pkl
+*.joblib
+*.onnx
+datasets/
+data/
 
 # Editor/IDE
 # .idea/
